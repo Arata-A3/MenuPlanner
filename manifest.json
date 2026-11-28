@@ -1,7 +1,7 @@
 {
   "name": "今日の献立メーカー",
   "short_name": "献立メーカー",
-  "description": "今日の献立を材料やランダム、質問、最近の食事と栄養バランスから決めるウェブアプリ",
+  "description": "冷蔵庫の材料、ルーレット、気分の質問、最近の食事と栄養バランスから、今日の献立を決めるアプリ。",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#fffdf5",
