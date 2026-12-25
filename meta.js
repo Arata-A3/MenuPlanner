@@ -733,7 +733,7 @@ const ALLERGENS = [
         nameExclude: /タコライス|タコス/,
     },
     {
-        key: 'fishroe', label: '魚卵（たらこ等）', group: 'other',
+        key: 'fishroe', label: 'たらこなどの魚卵', group: 'other',
         ings: ['明太子', 'たらこ', 'いくら'],
         name: /明太|たらこ|いくら|数の子/,
     },
@@ -1059,7 +1059,7 @@ const PFC_TEXT = `
 // --- 条件フィルター ------------------------------------------------------
 const CONDITIONS = [
     { key: 'mild', icon: 'no-chili', label: '辛くない', desc: '唐辛子・キムチなど辛い料理を除く' },
-    { key: 'micro', icon: 'microwave', label: 'レンジ・火なし', desc: '包丁と電子レンジくらいで作れる料理（目安）' },
+    { key: 'micro', icon: 'microwave', label: 'レンジ・火なし', desc: '包丁と電子レンジくらいで作れる料理の目安' },
     { key: 'cheap', icon: 'coin', label: '節約', desc: '高い食材を使わず、材料が少なめの料理' },
     { key: 'quick', icon: 'clock', label: '時短', desc: '調理時間が短めの料理' },
 ];

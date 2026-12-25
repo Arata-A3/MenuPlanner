@@ -1,4 +1,4 @@
-// 献立メーカーの動作確認（ローカルサーバーを立てて Chrome で操作）
+// 今日の献立の動作確認（ローカルサーバーを立てて Chrome で操作）
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');

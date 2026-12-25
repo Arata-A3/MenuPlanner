@@ -1,5 +1,5 @@
 // =====================================================================
-// 今日の献立メーカー  メインスクリプト
+// 今日の献立  メインスクリプト
 // 依存: data.js → meta.js → enrich.js の順で読み込まれていること
 // =====================================================================
 
@@ -34,7 +34,7 @@ function normalizeState(parsed) {
         : [];
     const shopping = Array.isArray(parsed && parsed.shopping)
         ? parsed.shopping.filter(s => s && typeof s.name === 'string').map(s => ({
-            name: s.name, from: Array.isArray(s.from) ? s.from.filter(f => typeof f === 'string') : [], checked: !!s.checked,
+            name: s.name.replace(/（どれか）$/, 'のどれか'), from: Array.isArray(s.from) ? s.from.filter(f => typeof f === 'string') : [], checked: !!s.checked,
         }))
         : [];
     if (!Array.isArray(settings.conditions)) settings.conditions = [];
@@ -105,7 +105,7 @@ function formatDate(str) {
     if (n === 2) return 'おととい';
     const [, m, d] = str.split('-').map(Number);
     const wd = '日月火水木金土'[new Date(str.replace(/-/g, '/')).getDay()];
-    return `${m}/${d}(${wd})`;
+    return `${m}/${d} ${wd}曜`;
 }
 
 function weightedPick(items, weightFn) {
@@ -216,7 +216,7 @@ function applyFilters(list) {
 
 function exclusionNotice(counts) {
     const parts = [];
-    if (counts.allergy) parts.push(`アレルギー${state.settings.allergenScope === 'all' ? '（調味料含む）' : ''} ${counts.allergy}品`);
+    if (counts.allergy) parts.push(`${state.settings.allergenScope === 'all' ? '調味料を含む' : ''}アレルギー ${counts.allergy}品`);
     if (counts.blocked) parts.push(`非表示にした料理 ${counts.blocked}品`);
     if (counts.dislike) parts.push(`苦手な食材 ${counts.dislike}品`);
     if (counts.condition) parts.push(`条件に合わない料理 ${counts.condition}品`);
@@ -228,9 +228,9 @@ function exclusionNotice(counts) {
 /** 結果が0件のときのヒント */
 function emptyHint(counts) {
     if (counts.allergy && state.settings.allergenScope === 'all') {
-        return '醤油・だしなど調味料に含まれやすいものまで除外しています。設定の「調味料の扱い」を「調味料は除く」にすると候補が増えます（アレルギー対応の調味料を使う場合など）。';
+        return '醤油・だしなど調味料に含まれやすいものまで除外しています。アレルギー対応の調味料を使うなら、設定の「調味料の扱い」を「調味料は除く」にすると候補が増えます。';
     }
-    if (counts.condition) return '上の条件（辛くない・レンジ・節約・時短）を外すと候補が増えます。';
+    if (counts.condition) return '上の条件を外すと候補が増えます。';
     if (counts.setting) return '設定の「マイナーな料理」「手間のかかる料理」を「たまに」以上にすると候補が増えます。';
     if (counts.recent) return '設定の「最近食べた料理を除外」の日数を短くすると候補が増えます。';
     return '';
@@ -262,7 +262,7 @@ function seasonInfo(r) {
         if (COOL_DISH.test(r.name)) return { factor: 1.5, reason: '暑い日にさっぱり' };
         if (r.role === 'N' || WARM_DISH.test(r.name)) return { factor: 0.4, reason: null };
     }
-    if (seasonal) return { factor: 1.4, reason: `旬の${seasonal}を使う（${season.label}）` };
+    if (seasonal) return { factor: 1.4, reason: `${season.label}が旬の${seasonal}を使う` };
     return { factor: 1, reason: null };
 }
 
@@ -319,7 +319,7 @@ function recentTrend(limit = 10) {
 function nutrientChips(r) {
     return NUTRIENTS
         .filter(n => r.nutrients[n.key] > 0)
-        .map(n => `<span class="nutri-chip lv${r.nutrients[n.key]}" title="${n.label}${r.nutrients[n.key] === 2 ? '（多め）' : ''}">${icon(n.icon)}${n.short}${r.nutrients[n.key] === 2 ? '◎' : ''}</span>`)
+        .map(n => `<span class="nutri-chip lv${r.nutrients[n.key]}" title="${n.label}${r.nutrients[n.key] === 2 ? 'が多め' : ''}">${icon(n.icon)}${n.short}${r.nutrients[n.key] === 2 ? '◎' : ''}</span>`)
         .join('');
 }
 
@@ -348,7 +348,7 @@ function myAllergenWarning(r) {
         .filter(k => mine.includes(k));
     if (!keys.length) return '';
     const labels = [...new Set(keys)].map(k => ALLERGEN_BY_KEY.get(k).label).join('・');
-    return `<p class="my-allergen">${icon('warning')}${labels}に注意（材料の選び方・調味料による）</p>`;
+    return `<p class="my-allergen">${icon('warning')}${labels}に注意。材料の選び方や調味料によります</p>`;
 }
 
 function difficultyStars(diff) {
@@ -419,7 +419,7 @@ function createRecipeCard(recipe, opts = {}) {
         ${opts.reason ? `<div class="reason-chip">${opts.reason.icon ? icon(opts.reason.icon) : ''}${esc(opts.reason.text || opts.reason)}</div>` : ''}
         <div class="card-head">
             <h3>${esc(recipe.name)}</h3>
-            <span class="kcal" title="1人前の目安${recipe.role === 'K' ? '（ご飯別）' : ''}">${recipe.kcal}<small>kcal</small></span>
+            <span class="kcal" title="1人前の目安${recipe.role === 'K' ? '・ご飯は別' : ''}">${recipe.kcal}<small>kcal</small></span>
             <button class="fav-btn${fav ? ' on' : ''}" aria-pressed="${fav}" title="お気に入り" aria-label="お気に入り">${icon('star', fav ? 'fill' : '')}</button>
             <details class="card-menu">
                 <summary title="その他の操作" aria-label="その他の操作">${icon('dots')}</summary>
@@ -435,11 +435,11 @@ function createRecipeCard(recipe, opts = {}) {
         ${opts.variants && opts.variants.length ? `<p class="variants">ほかの具・味: ${opts.variants.slice(0, 4).map(esc).join('、')}${opts.variants.length > 4 ? ` ほか${opts.variants.length - 4}品` : ''}</p>` : ''}
         ${myAllergenWarning(recipe)}
         ${opts.compact ? `<div class="nutri-row">${nutrientChips(recipe)}</div>` : `<details class="card-ings">
-            <summary>材料・栄養（材料 ${recipe.ingredients.length + recipe.alternatives.length}）</summary>
+            <summary>材料 ${recipe.ingredients.length + recipe.alternatives.length} 種類・栄養</summary>
             <div class="card-detail">
                 <p class="ing-text">${ingredientText(recipe)}</p>
                 <div class="nutri-row">${nutrientChips(recipe)}</div>
-                ${recipe.pfc ? `<p class="pfc" title="たんぱく質・脂質・炭水化物（1人前の目安）">${pfcText(recipe.pfc)}</p>` : ''}
+                ${recipe.pfc ? `<p class="pfc" title="1人前のたんぱく質・脂質・炭水化物の目安">${pfcText(recipe.pfc)}</p>` : ''}
                 ${allergenLine(recipe)}
             </div>
         </details>`}
@@ -470,7 +470,7 @@ function createRecipeCard(recipe, opts = {}) {
             blockRecipe(recipe.id);
             card.classList.add('removed');
             setTimeout(() => card.remove(), 250);
-            showToast(`「${recipe.name}」はもう出しません（記録タブで戻せます）`);
+            showToast(`「${recipe.name}」はもう出しません。記録タブで戻せます`);
             return;
         }
         setRating(recipe.id, act === 'good' ? 1 : -1);
@@ -568,7 +568,7 @@ function renderRecipes(recipesArray, container, opts = {}) {
         });
         shown += PAGE_SIZE;
         if (shown >= recipesArray.length) more.remove();
-        else more.textContent = `もっと見る（残り ${recipesArray.length - shown} 品）`;
+        else more.textContent = `もっと見る・あと ${recipesArray.length - shown} 品`;
     };
     more.addEventListener('click', showMore);
     container.appendChild(more);
@@ -582,9 +582,23 @@ let toastTimer = null;
 function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
-    t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    if (t.showPopover) {
+        // 出し直すと、開いているダイアログより手前の層に入る
+        if (t.matches(':popover-open')) t.hidePopover();
+        t.showPopover();
+    } else {
+        const d = document.querySelector('dialog[open]');
+        (d || document.body).appendChild(t);
+        t.classList.toggle('in-dialog', !!d);
+    }
+    t.classList.remove('show');
+    void t.offsetWidth; // 出し直したときも動きが付くように、いったん描き直させる
+    t.classList.add('show');
+    toastTimer = setTimeout(() => {
+        t.classList.remove('show');
+        toastTimer = setTimeout(() => { if (t.showPopover && t.matches(':popover-open')) t.hidePopover(); }, 300);
+    }, 2200);
 }
 
 // ---------------------------------------------------------------------
@@ -746,7 +760,7 @@ function renderIngredientTags() {
 function renderSelectedChips() {
     selectedChips.innerHTML = '';
     if (selectedIngredients.size === 0) {
-        selectedChips.innerHTML = `<span class="muted small hint">${icon('fridge')}冷蔵庫にある材料をタップ（選んだ材料は次回も残ります）</span>`;
+        selectedChips.innerHTML = `<span class="muted small hint">${icon('fridge')}冷蔵庫にある材料をタップ。選んだ材料は次回も残ります</span>`;
     }
     const urgent = urgentIngredients();
     // 早めに使いたい材料を先に並べる
@@ -809,7 +823,7 @@ function readiness(r) {
 function readinessText(info) {
     const urgent = info.urgentUsed.length ? `${info.urgentUsed.join('・')}を使える` : '';
     if (info.missing.length === 0) {
-        return { ok: true, urgent, text: `全部そろってる！${info.extra.length ? `（あれば: ${info.extra.slice(0, 3).join('、')}）` : ''}` };
+        return { ok: true, urgent, text: `全部そろってる！${info.extra.length ? `あれば${info.extra.slice(0, 3).join('、')}も` : ''}` };
     }
     const list = info.missing.slice(0, 3).join('、') + (info.missing.length > 3 ? ` ほか${info.missing.length - 3}つ` : '');
     return { ok: false, urgent, text: `あと ${list}` };
@@ -914,7 +928,7 @@ startRandomBtn.addEventListener('click', () => {
 // ---------------------------------------------------------------------
 const questions = [
     {
-        text: '今日の気分（お腹の空き具合）は？',
+        text: '今日はどのくらいお腹が空いてる？',
         key: 'type',
         options: [
             { label: 'がっつり食べたい！', icon: 'meat', value: 'がっつり' },
@@ -1194,7 +1208,7 @@ function renderSet() {
     if (withRice) {
         const rice = document.createElement('div');
         rice.className = 'recipe-card compact rice';
-        rice.innerHTML = '<h3>ご飯</h3><p class="recipe-kcal">約 <strong>250</strong> kcal<span class="muted">（茶碗1杯）</span></p>';
+        rice.innerHTML = '<h3>ご飯</h3><p class="recipe-kcal"><span class="muted">茶碗1杯で</span> 約 <strong>250</strong> kcal</p>';
         list.appendChild(rice);
     }
     setBody.appendChild(list);
@@ -1209,7 +1223,7 @@ function renderSet() {
         pfcLine = `<p class="pfc">${pfcText(t)}</p>`;
     }
     summary.innerHTML = `
-        <p>1人あたり 約 <strong>${totalKcal}</strong> kcal${servings > 1 ? `<span class="muted small">（${servings}人分で 約${totalKcal * servings}kcal）</span>` : ''}</p>
+        <p>1人あたり 約 <strong>${totalKcal}</strong> kcal${servings > 1 ? `<span class="muted small">・${servings}人分で 約${totalKcal * servings}kcal</span>` : ''}</p>
         ${pfcLine}
         <div class="nutri-row">${NUTRIENTS.map(n => `<span class="nutri-chip lv${Math.min(2, sum[n.key])}">${icon(n.icon)}${n.short}${sum[n.key] >= 2 ? '◎' : sum[n.key] === 0 ? '×' : ''}</span>`).join('')}</div>
     `;
@@ -1295,7 +1309,7 @@ function renderBalance() {
 
     const note = document.createElement('p');
     note.className = 'muted small';
-    note.textContent = `最近7日間のうち記録のある ${balance.dayCount} 日分（${balance.entryCount} 品）から見た目安です。記録していない食事は含まれません。`;
+    note.textContent = `最近7日間のうち記録のある ${balance.dayCount} 日分 ${balance.entryCount} 品から見た目安です。記録していない食事は含まれません。`;
     balanceArea.appendChild(note);
 
     if (balance.lacking.length) {
@@ -1419,7 +1433,7 @@ function renderSettings() {
     const allergenBox = document.getElementById('allergen-options');
     allergenBox.innerHTML = '';
     const groups = [
-        { title: '特定原材料（表示義務のある8品目）', items: ALLERGENS.filter(a => a.group === 'required') },
+        { title: '表示義務のある特定原材料8品目', items: ALLERGENS.filter(a => a.group === 'required') },
         { title: '表示が推奨されている品目', items: ALLERGENS.filter(a => a.group === 'recommended') },
         { title: 'その他', items: ALLERGENS.filter(a => a.group === 'other') },
     ];
@@ -1556,7 +1570,7 @@ function addToShopping(recipeList) {
     let added = 0;
     recipeList.forEach(r => {
         // 「どれか1つ」の材料は「豚肉 / 牛肉 / 鶏肉（どれか）」の1行にする
-        const names = [...r.ingredients, ...r.alternatives.map(g => `${g.join(' / ')}（どれか）`)];
+        const names = [...r.ingredients, ...r.alternatives.map(g => `${g.join(' / ')}のどれか`)];
         names.forEach(name => {
             const item = state.shopping.find(s => s.name === name);
             if (item) {
@@ -1588,11 +1602,11 @@ function renderShopping() {
 
     const sections = SHOP_SECTIONS.map(sec => ({ ...sec, list: [] }));
     const other = { label: 'その他', icon: 'box', list: [] };
-    const pantry = { label: '調味料（家にあるか確認）', icon: 'bottle', list: [], pantry: true };
+    const pantry = { label: '家にあるか確認する調味料', icon: 'bottle', list: [], pantry: true };
     state.shopping.forEach((item, index) => {
         const entry = { item, index };
         if (PANTRY_SET.has(item.name)) { pantry.list.push(entry); return; }
-        const key = item.name.split(' / ')[0].replace('（どれか）', '');
+        const key = item.name.split(' / ')[0].replace(/のどれか$/, '');
         const sec = sections.find(s => s.items.has(key));
         (sec || other).list.push(entry);
     });
@@ -1641,7 +1655,7 @@ function shoppingText() {
     const lines = [`【買い物リスト】${state.settings.servings}人分`];
     state.shopping.filter(s => !s.checked && !PANTRY_SET.has(s.name)).forEach(s => lines.push(`・${s.name}`));
     const pantry = state.shopping.filter(s => !s.checked && PANTRY_SET.has(s.name));
-    if (pantry.length) lines.push('', '（家にあるか確認）', ...pantry.map(s => `・${s.name}`));
+    if (pantry.length) lines.push('', '家にあるか確認', ...pantry.map(s => `・${s.name}`));
     return lines.join('\n');
 }
 
@@ -1754,7 +1768,7 @@ function renderPreferences() {
     blockBox.innerHTML = '';
 
     if (state.favorites.length === 0) {
-        favBox.innerHTML = '<p class="muted small">料理カードの星（お気に入り）を押すとここに入ります。お気に入りは提案に出やすくなります。</p>';
+        favBox.innerHTML = '<p class="muted small">料理カードの星を押すとここに入ります。お気に入りは提案に出やすくなります。</p>';
     }
     state.favorites.forEach(id => {
         const r = RECIPE_BY_ID.get(id);
@@ -1819,7 +1833,7 @@ function weekLabel(str) {
     const [, m, d] = str.split('-').map(Number);
     const wd = '日月火水木金土'[weekdayOf(str)];
     const rel = n === 0 ? '今日' : n === -1 ? '明日' : n === 1 ? '昨日' : '';
-    return `${m}/${d}(${wd})${rel ? ` <span class="muted small">${rel}</span>` : ''}`;
+    return `${m}/${d} ${wd}曜${rel ? ` <span class="muted small">${rel}</span>` : ''}`;
 }
 
 /** その日の主菜の選びやすさ（前後の日とかぶらないように） */
@@ -1991,9 +2005,9 @@ function renderWeek() {
     const summary = document.createElement('div');
     summary.className = 'panel week-summary';
     summary.innerHTML = `
-        <p class="small">買う材料 <strong>${useDays.size}</strong> 種類${shared.length ? `・使い回す材料: ${shared.slice(0, 6).map(([i, n]) => `${esc(i)}(${n}日)`).join('、')}` : ''}</p>
-        ${urgentLeft.length ? `<p class="small warn">${icon('alarm')}${urgentLeft.map(esc).join('・')} を使う日がありません（日付の横のボタンで作り直せます）</p>` : ''}
-        <p><strong>${plan.days.length}日分</strong>・1日あたり 約 <strong>${avg}</strong> kcal<span class="muted small">（${plan.withSides ? '主菜＋副菜・汁物' : '主菜'}／ご飯別・1人前）</span></p>
+        <p class="small">買う材料 <strong>${useDays.size}</strong> 種類${shared.length ? `・使い回す材料: ${shared.slice(0, 6).map(([i, n]) => `${esc(i)} ${n}日分`).join('、')}` : ''}</p>
+        ${urgentLeft.length ? `<p class="small warn">${icon('alarm')}${urgentLeft.map(esc).join('・')} を使う日がありません。日付の横のボタンで作り直せます</p>` : ''}
+        <p><strong>${plan.days.length}日分</strong>・1日あたり 約 <strong>${avg}</strong> kcal<span class="muted small">・${plan.withSides ? '主菜＋副菜・汁物' : '主菜'}、ご飯は別、1人前</span></p>
         <div class="mini-row">${countBy(mains, 'main', k => `${icon(MAIN_CATEGORIES[k].icon)}${MAIN_CATEGORIES[k].label}`)}</div>
         <div class="mini-row">${countBy(mains, 'genre', k => k)}</div>
     `;
@@ -2078,9 +2092,9 @@ function weekShareText(plan) {
         const wd = '日月火水木金土'[weekdayOf(d.date)];
         const main = RECIPE_BY_ID.get(d.main).name;
         const sides = d.sides.map(id => RECIPE_BY_ID.get(id).name);
-        lines.push(`${md(d.date)}(${wd}) ${main}${sides.length ? ` ＋ ${sides.join('・')}` : ''}`);
+        lines.push(`${md(d.date)} ${wd}曜 ${main}${sides.length ? ` ＋ ${sides.join('・')}` : ''}`);
     });
-    lines.push('', `— 今日の献立メーカー ${APP_URL}`);
+    lines.push('', `— 今日の献立 ${APP_URL}`);
     return lines.join('\n');
 }
 
@@ -2088,7 +2102,7 @@ function setShareText(items, totalKcal, withRice) {
     const lines = ['【今日の献立】'];
     items.forEach(r => lines.push(`${ROLE_LABELS[r.role]}: ${r.name}`));
     if (withRice) lines.push('主食: ご飯');
-    lines.push(`（1人あたり 約${totalKcal}kcal）`, '', `— 今日の献立メーカー ${APP_URL}`);
+    lines.push(`1人あたり 約${totalKcal}kcal`, '', `— 今日の献立 ${APP_URL}`);
     return lines.join('\n');
 }
 

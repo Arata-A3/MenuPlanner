@@ -148,6 +148,11 @@ html {
 
 body {
     font-family: 'Zen Maru Gothic', sans-serif;
+    /* 日本語を文節の区切りで折り返す */
+    word-break: auto-phrase;
+    line-break: strict;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
     background: var(--bg);
     color: var(--text);
     line-height: 1.6;
@@ -1199,6 +1204,10 @@ button {
 }
 
 .toast {
+    /* 開いているダイアログより手前に出すため popover にしている。popover の初期の見た目を先に打ち消す */
+    inset: auto;
+    margin: 0;
+    border: none;
     position: fixed;
     left: 50%;
     bottom: 24px;
@@ -1212,9 +1221,13 @@ button {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s, transform 0.25s;
-    max-width: calc(100vw - 32px);
+    width: max-content;
+    max-width: min(92vw, 420px);
     z-index: 100;
 }
+
+/* popover が使えないブラウザで、ダイアログの中に入れたとき */
+.toast.in-dialog { position: absolute; }
 
 .toast.show {
     opacity: 1;

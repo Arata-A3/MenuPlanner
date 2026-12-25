@@ -113,7 +113,7 @@ const server = http.createServer((req, res) => {
     // --- 共有（PC ではコピー）
     await page.click('.week-summary button:has-text("共有")');
     const clip = await page.evaluate(() => navigator.clipboard.readText());
-    check(`共有テキスト（1行目: ${clip.split('\n')[0]}）`, clip.startsWith('【献立】') && clip.split('\n').length >= 9 && clip.includes('今日の献立メーカー'));
+    check(`共有テキスト（1行目: ${clip.split('\n')[0]}）`, clip.startsWith('【献立】') && clip.split('\n').length >= 9 && clip.includes('今日の献立'));
 
     await page.locator('.week-day .set-btn').first().click();
     await page.click('#set-body button:has-text("共有")');
