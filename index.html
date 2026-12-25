@@ -6,9 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="冷蔵庫の材料、ルーレット、気分の質問、最近の食事と栄養バランスから、今日の献立を決めるアプリ。">
     <title>今日の献立</title>
-    <link rel="icon" href="icon-192.png?v=2.11" type="image/png">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.11">
-    <link rel="manifest" href="manifest.webmanifest?v=2.11">
+    <link rel="icon" href="icon-192.png?v=2.12" type="image/png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.12">
+    <link rel="manifest" href="manifest.webmanifest?v=2.12">
     <meta name="theme-color" content="#ff9800">
     <script>
         // 保存されたテーマを描画前に当てる（一瞬明るく表示されるのを防ぐ）
@@ -17,8 +17,8 @@
             if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
         } catch (e) { }
     </script>
-    <link rel="stylesheet" href="style.css?v=2.11">
-    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2.12">
+    <link rel="stylesheet" href="fonts/fonts.css?v=2.12">
 </head>
 
 <body>
@@ -29,7 +29,7 @@
     </div>
     <header class="app-header">
         <div class="brand">
-            <img src="icon-192.png?v=2.11" alt="" class="brand-icon" width="40" height="40">
+            <img src="icon-192.png?v=2.12" alt="" class="brand-icon" width="40" height="40">
             <div>
                 <h1>今日の献立</h1>
                 <p class="tagline">何を作るか迷ったときに</p>
@@ -316,13 +316,13 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite" popover="manual"></div>
 
-    <script src="data.js?v=2.11"></script>
-    <script src="data-extra.js?v=2.11"></script>
-    <script src="meta.js?v=2.11"></script>
-    <script src="enrich.js?v=2.11"></script>
-    <script src="icons.js?v=2.11"></script>
-    <script src="version-history.js?v=2.11"></script>
-    <script src="app.js?v=2.11"></script>
+    <script src="data.js?v=2.12"></script>
+    <script src="data-extra.js?v=2.12"></script>
+    <script src="meta.js?v=2.12"></script>
+    <script src="enrich.js?v=2.12"></script>
+    <script src="icons.js?v=2.12"></script>
+    <script src="version-history.js?v=2.12"></script>
+    <script src="app.js?v=2.12"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
@@ -334,6 +334,10 @@
                 });
                 navigator.serviceWorker.register('./sw.js')
                     .then(reg => {
+                        // ホーム画面から開いたときだけ、字体を全部オフライン用に保存する（大きいため）
+                        if (matchMedia('(display-mode: standalone)').matches) {
+                            navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ type: 'cache-fonts' }));
+                        }
                         // 開きっぱなしでも、画面に戻ってきたときと1時間ごとに更新を確認する
                         document.addEventListener('visibilitychange', () => {
                             if (document.visibilityState === 'visible') reg.update().catch(() => { });

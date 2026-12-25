@@ -7,7 +7,7 @@ const path = require('path');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 const OUT = path.join(__dirname, 'output');
 fs.mkdirSync(OUT, { recursive: true });
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
     let p = decodeURIComponent(req.url.split('?')[0]);
     if (p === '/') p = '/index.html';
@@ -28,10 +28,31 @@ const server = http.createServer((req, res) => {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 900 } });
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url.replace(/\/$/, '') });
     const page = await ctx.newPage();
+    const outside = [];
+    page.on('request', r => { if (!r.url().startsWith(url)) outside.push(r.url()); });
     page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
     page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
     await page.goto(url);
     await page.waitForSelector('.ingredient-tag');
+
+    // 字体はアプリの中のものを使う
+    await page.evaluate(() => document.fonts.ready);
+    const font = await page.evaluate(() => document.fonts.check('700 16px "Zen Maru Gothic"', '献立'));
+    check('字体をアプリの中から読み込む', font);
+    check(`外のサイトに取りに行かない: ${outside.join(', ') || 'なし'}`, outside.length === 0);
+
+    // ホーム画面から開いたときの合図で、字体を全部保存する
+    const fontCount = await page.evaluate(async () => {
+        const reg = await navigator.serviceWorker.ready;
+        reg.active.postMessage({ type: 'cache-fonts' });
+        for (let i = 0; i < 100; i++) {
+            const keys = await (await caches.open('menu-planner-fonts-v1')).keys();
+            if (keys.length >= 244) return keys.length;
+            await new Promise(r => setTimeout(r, 200));
+        }
+        return (await (await caches.open('menu-planner-fonts-v1')).keys()).length;
+    });
+    check(`字体を全部オフライン用に保存: ${fontCount} 個`, fontCount === 244);
 
     // 日本語の改行
     const wb = await page.evaluate(() => { const s = getComputedStyle(document.body); return { wb: s.wordBreak, lb: s.lineBreak }; });

@@ -7,7 +7,7 @@
 // 保存データ（設定と食事の記録）
 // ---------------------------------------------------------------------
 // version.json の version と同じ値にする（tests/static.test.js で確かめる）
-const APP_VERSION = '2.11';
+const APP_VERSION = '2.12';
 
 const STORE_KEY = 'menuPlanner.v2';
 const DEFAULT_SETTINGS = {
