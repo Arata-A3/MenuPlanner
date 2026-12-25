@@ -1543,10 +1543,10 @@ body[data-tab="history-tab"] .cond-bar { display: none; }
 
 .small-dialog { width: min(460px, calc(100vw - 32px)); }
 
-.changelog-item + .changelog-item { margin-top: 12px; }
-.changelog-item h3 { font-size: 0.95rem; color: var(--primary); }
-.changelog-item ul { padding-left: 1.2em; font-size: 0.9rem; }
-.changelog-date { font-weight: 400; font-size: 0.8rem; color: var(--muted); margin-left: 0.5em; }
+.changelog-list { padding-left: 1.2em; font-size: 0.95rem; }
+
+/* 変更の記録の一覧（version-history.js）をアプリの色に合わせる */
+.vh-dialog { --panel: var(--surface); font-family: inherit; }
 
 
 /* =====================================================================
@@ -1755,7 +1755,6 @@ body[data-tab="history-tab"] .cond-bar { display: none; }
 .ingredient-tag .ic { width: 0.95em; height: 0.95em; }
 
 .update-banner .ic { color: var(--primary); }
-.changelog-item h3 { display: flex; align-items: center; gap: 0.35em; }
 
 /* =====================================================================
    スマホ

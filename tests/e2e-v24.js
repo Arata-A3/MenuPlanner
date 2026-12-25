@@ -123,9 +123,13 @@ const server = http.createServer((req, res) => {
 
     // --- 更新履歴・新しくなったこと
     await page.click('#app-version');
-    const log = await page.locator('#changelog-body').textContent();
-    check('フッターから更新履歴', log.includes('v2.4.0') && log.includes('v2.0.0'));
-    await page.click('#changelog-close');
+    await page.waitForSelector('.vh-dialog .vh-day');
+    const log = await page.locator('.vh-dialog').textContent();
+    check('フッターから変更の記録', log.includes('変更の記録') && log.includes('冷蔵庫の材料を覚える機能を追加') && log.includes('v1.0'));
+    await page.click('.vh-dialog .vh-tab[data-kind="修正"]');
+    const fixes = await page.locator('.vh-dialog .vh-tag').allTextContents();
+    check('変更の記録を種類で絞り込める', fixes.length > 0 && fixes.every(t => t === '修正'));
+    await page.click('.vh-dialog .vh-close');
 
     await page.evaluate(() => localStorage.setItem('menuPlanner.seenVersion', '2.3.0'));
     await page.reload();

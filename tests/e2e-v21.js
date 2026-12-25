@@ -34,7 +34,7 @@ const server = http.createServer((req, res) => {
 
     // バージョン表示
     const footer = await page.locator('.app-footer').textContent();
-    check(`フッターにバージョン: ${footer.trim()}`, /v2\.\d+\.\d+/.test(footer) && /料理 \d{3} 品/.test(footer));
+    check(`フッターにバージョン: ${footer.trim()}`, /v\d+\.\d+$/.test(footer.trim()) && /料理 \d{3} 品/.test(footer) && !/[（(]/.test(footer));
 
     // 材料グループ（新しい材料が分類されている）
     const groups = await page.locator('.cat-chip').allTextContents();

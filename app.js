@@ -6,8 +6,8 @@
 // ---------------------------------------------------------------------
 // 保存データ（設定と食事の記録）
 // ---------------------------------------------------------------------
-const APP_VERSION = '2.10';
-const APP_UPDATED = '2026-12-18';
+// version.json の version と同じ値にする（tests/static.test.js で確かめる）
+const APP_VERSION = '2.11';
 
 const STORE_KEY = 'menuPlanner.v2';
 const DEFAULT_SETTINGS = {
@@ -2093,33 +2093,23 @@ function setShareText(items, totalKcal, withRice) {
 }
 
 // ---------------------------------------------------------------------
-// 更新のお知らせ・更新履歴
+// 更新のお知らせ・変更の記録（記録は version.json にまとめてある）
 // ---------------------------------------------------------------------
-const CHANGELOG = [
-    { version: '2.10', date: '2026-12-18', items: ['軽微な修正'] },
-    { version: '2.9', date: '2026-12-18', items: ['軽微な修正'] },
-    { version: '2.8', date: '2026-11-29', items: ['オフラインで使うための保存が、ほかのアプリを開いたときに消えないようにした'] },
-    { version: '2.7', date: '2026-11-10', items: ['具違いの料理（〜おにぎり、〜うどん など）を1品として扱い、出すぎないように'] },
-    { version: '2.6', date: '2026-11-10', items: ['文字とボタンを大きくして、料理カードをすっきり（材料・栄養はたたんで表示）'] },
-    { version: '2.5', date: '2026-11-10', items: ['絵文字をやめて、どの端末・テーマでも同じに見えるアイコンに'] },
-    { version: '2.4', date: '2026-11-10', items: ['冷蔵庫の材料を覚えるように（「早めに使う」印も付けられる）', '1週間の献立で食材を使い回せるように', '献立・1週間の献立を LINE などに共有', '新しいバージョンのお知らせ'] },
-    { version: '2.3', date: '2026-11-10', items: ['「あと○○があれば作れる」表示', '1週間の献立', 'お気に入り・評価・もう出さない', '辛くない・レンジ・節約・時短の条件', '定番料理に PFC の目安'] },
-    { version: '2.2', date: '2026-11-10', items: ['画面を見やすく作り直し（スマホは下にメニュー）', 'ダークテーマの見やすさを改善'] },
-    { version: '2.1', date: '2026-11-10', items: ['料理628品・材料346種類に', 'アレルギー34項目・調味料の扱いを選べるように', '買い物リスト・バックアップ・ダークモード'] },
-    { version: '2.0', date: '2026-11-10', items: ['アレルギー・栄養表示・食事の記録・ひらめき提案'] },
-    { version: '1.0', date: '2026-03-15', items: ['最初の版。材料やルーレット、質問から今日の献立を決める'] },
-];
 const SEEN_KEY = 'menuPlanner.seenVersion';
 const changelogDialog = document.getElementById('changelog-dialog');
 
-function openChangelog(onlyLatest) {
-    const list = onlyLatest ? CHANGELOG.slice(0, 1) : CHANGELOG;
-    document.getElementById('changelog-title').innerHTML = onlyLatest ? `${icon('sparkle')}v${APP_VERSION} で新しくなりました` : `${icon('notebook')}更新履歴`;
-    document.getElementById('changelog-body').innerHTML = list.map(c => `
-        <section class="changelog-item">
-            <h3>v${c.version}<span class="changelog-date">${c.date.replace(/-/g, '/')}</span></h3>
-            <ul>${c.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
-        </section>`).join('');
+/** 新しくなった版の変更を出す */
+async function openWhatsNew() {
+    let entry = null;
+    try {
+        const data = await (await fetch(`version.json?v=${APP_VERSION}`, { cache: 'no-cache' })).json();
+        entry = (data.history || []).find(h => h.version === APP_VERSION);
+    } catch (e) { }
+    if (!entry) return;
+    const textOf = c => (c && typeof c === 'object' ? c.text : String(c));
+    document.getElementById('changelog-title').innerHTML = `${icon('sparkle')}v${APP_VERSION} で新しくなりました`;
+    document.getElementById('changelog-body').innerHTML =
+        `<ul class="changelog-list">${entry.changes.map(c => `<li>${esc(textOf(c))}</li>`).join('')}</ul>`;
     changelogDialog.showModal();
 }
 
@@ -2131,12 +2121,12 @@ function checkWhatsNew() {
     } catch (e) { return; }
     // 初めて使う人には出さない（前のバージョンを使っていた人だけ）
     const usedBefore = seen !== null || state.history.length > 0 || state.shopping.length > 0;
-    if (seen !== APP_VERSION && usedBefore) openChangelog(true);
+    if (seen !== APP_VERSION && usedBefore) openWhatsNew();
 }
 
 document.getElementById('changelog-close').addEventListener('click', () => changelogDialog.close());
 changelogDialog.addEventListener('click', e => { if (e.target === changelogDialog) changelogDialog.close(); });
-document.getElementById('app-version').addEventListener('click', () => openChangelog(false));
+VersionHistory.attach(document.getElementById('app-version'), `version.json?v=${APP_VERSION}`);
 
 /** 新しい版が届いたときに画面上部に出すお知らせ（index.html の Service Worker 登録から呼ぶ） */
 window.showUpdateBanner = () => {
@@ -2148,8 +2138,8 @@ document.getElementById('update-dismiss').addEventListener('click', () => { docu
 // ---------------------------------------------------------------------
 // 初期表示
 // ---------------------------------------------------------------------
-document.getElementById('app-version').textContent =
-    `v${APP_VERSION}（${APP_UPDATED.replace(/-/g, '/')} 更新）・料理 ${RECIPES.length} 品・材料 ${ALL_INGREDIENTS.length} 種類`;
+document.getElementById('app-version').textContent = `v${APP_VERSION}`;
+document.getElementById('app-stats').textContent = `料理 ${RECIPES.length} 品・材料 ${ALL_INGREDIENTS.length} 種類`;
 document.body.dataset.tab = 'ingredient-tab';
 applyTheme();
 renderSettings();
